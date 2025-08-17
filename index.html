@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Indie Games Hub – Free Downloads</title>
+  <meta name="description" content="A sleek, modern hub where players can discover and download your indie games for free." />
+  <style>
+    /* =============================================================
+       Indie Games Hub – Single‑file, no external deps
+       -------------------------------------------------------------
+       HOW TO USE / CUSTOMIZE:
+       1) Scroll to the "// DATA – EDIT ME" section and update the GAMES list.
+          - Replace downloadUrl with your real file links (e.g. /downloads/game.zip
+            or a full URL to your storage).
+          - Update titles, tags, platforms, version, size, and screenshots.
+       2) Optional: Update colors in :root below for quick theming.
+       3) Deploy: You can upload this single HTML file to your host or GitHub Pages.
+
+       Notes:
+       - Download counts are stored locally in the visitor's browser (localStorage)
+         for demo purposes. Hook this up to your backend later if you want global counts.
+       - Everything here is vanilla HTML/CSS/JS for maximum portability.
+    ============================================================= */
+
+    :root {
+      --bg: #0b0b10;           /* page background */
+      --bg-soft: #12121a;      /* cards, surfaces */
+      --text: #e9e9ef;         /* main text */
+      --muted: #a9a9b6;        /* secondary text */
+      --line: #232333;         /* subtle borders */
+      --accent-1: 255, 70, 84; /* pink‑red */
+      --accent-2: 57, 130, 255;/* blue */
+      --accent-3: 140, 87, 255;/* violet */
+      --radius: 20px;          /* global rounding */
+      --shadow: 0 10px 40px rgba(0,0,0,.35);
+    }
+
+    /* Light mode palette (auto when user toggles) */
+    :root.light {
+      --bg: #f7f7fb;
+      --bg-soft: #ffffff;
+      --text: #0b0b10;
+      --muted: #5a5a6a;
+      --line: #ececf3;
+      --shadow: 0 8px 28px rgba(0,0,0,.08);
+    }
+
+    html, body { height: 100%; }
+    body {
+      margin: 0; color: var(--text); background: radial-gradient(1200px 600px at 20% -10%, rgba(var(--accent-2), .15), transparent 60%),
+                                       radial-gradient(1200px 700px at 120% -30%, rgba(var(--accent-1), .12), transparent 60%),
+                                       var(--bg);
+      font: 500 16px/1.6 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      letter-spacing: .2px;
+    }
+
+    .container { width: min(1180px, 92vw); margin-inline: auto; }
+    .grid { display: grid; gap: 20px; }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 30; backdrop-filter: saturate(1.2) blur(12px);
+      background: linear-gradient(to bottom, rgba(0,0,0,.25), transparent);
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+    .brand .logo {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: conic-gradient(from 210deg, rgba(var(--accent-3),1), rgba(var(--accent-2),1), rgba(var(--accent-1),1));
+      box-shadow: 0 0 0 2px rgba(255,255,255,.06) inset, var(--shadow);
+      display: grid; place-items: center; color: #fff;
+    }
+    .brand h1 { font-size: 18px; margin: 0; letter-spacing: .8px; }
+    .nav a { color: var(--muted); text-decoration: none; font-weight: 600; }
+    .nav .links { display: flex; gap: 18px; align-items: center; }
+    .btn {
+      appearance: none; border: 0; cursor: pointer; font-weight: 700; letter-spacing: .3px;
+      padding: 10px 14px; border-radius: 14px; color: #fff; background: linear-gradient(135deg, rgba(var(--accent-2),1), rgba(var(--accent-1),1));
+      box-shadow: 0 6px 20px rgba(var(--accent-2), .35); transition: transform .06s ease-in-out, box-shadow .2s ease;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 10px 28px rgba(var(--accent-2), .45); }
+    .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); box-shadow: none; }
+
+    /* Hero */
+    .hero { display: grid; align-items: center; padding: 70px 0 40px; gap: 26px; }
+    .hero h2 { font-size: clamp(28px, 5vw, 42px); line-height: 1.12; margin: 0; }
+    .hero p { margin: 0; color: var(--muted); max-width: 70ch; }
+    .hero .cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+
+    /* Stats */
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .stat { background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+            border: 1px solid var(--line); padding: 16px; border-radius: var(--radius); text-align: center; }
+    .stat .num { font-size: 24px; font-weight: 800; }
+    .stat .lbl { color: var(--muted); font-size: 13px; }
+
+    /* Filters */
+    .filters { display: grid; grid-template-columns: 1fr 120px 150px 140px; gap: 10px; align-items: center; position: sticky; top: 72px; z-index: 20; }
+    .input, select { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-soft); color: var(--text); }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 0; }
+    .chip { border: 1px solid var(--line); color: var(--muted); padding: 6px 10px; border-radius: 999px; font-size: 13px; cursor: pointer; user-select: none; }
+    .chip.active { background: rgba(var(--accent-3), .15); color: #fff; border-color: rgba(var(--accent-3), .45); }
+
+    /* Cards */
+    .cards { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+    .card { grid-column: span 6; background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); display: grid; grid-template-rows: 180px auto; }
+    @media (min-width: 900px) { .card { grid-column: span 4; } }
+    @media (max-width: 640px) { .card { grid-column: span 12; } }
+
+    .cover { position: relative; overflow: hidden; }
+    .cover .art { position: absolute; inset: 0; background: linear-gradient(135deg, rgba(var(--accent-2),.25), rgba(var(--accent-1),.25)); display: grid; place-items: center; }
+    .cover h3 { margin: 0; font-size: 20px; text-shadow: 0 6px 18px rgba(0,0,0,.5); }
+    .badgebar { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .badge { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #fff; font-size: 12px; padding: 4px 8px; border-radius: 999px; }
+
+    .card .body { padding: 16px; display: grid; gap: 10px; }
+    .meta { display: flex; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+    .actions { display: flex; gap: 10px; align-items: center; }
+    .platforms { display: flex; gap: 8px; align-items: center; }
+    .plat { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 10px; background: rgba(255,255,255,.06); border: 1px solid var(--line); }
+
+    /* Modal */
+    dialog { width: min(880px, 92vw); border: 1px solid var(--line); background: var(--bg-soft); color: var(--text); border-radius: calc(var(--radius) + 6px); box-shadow: var(--shadow); }
+    dialog::backdrop { background: rgba(8, 8, 12, .7); backdrop-filter: blur(4px); }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 18px 18px 0; }
+    .modal-body { padding: 0 18px 18px; display: grid; gap: 16px; }
+    .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .shot { aspect-ratio: 16/9; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: linear-gradient(120deg, rgba(var(--accent-3), .28), rgba(var(--accent-2), .28)); }
+    .close { background: transparent; border: 1px solid var(--line); color: var(--text); padding: 8px 11px; border-radius: 12px; cursor: pointer; }
+
+    /* Sections */
+    section { padding: 34px 0; }
+    .section-title { font-size: 22px; margin: 0 0 10px; }
+    .muted { color: var(--muted); }
+
+    /* Footer */
+    footer { border-top: 1px solid var(--line); padding: 28px 0 50px; color: var(--muted); }
+
+    /* Toast */
+    .toast { position: fixed; right: 16px; bottom: 16px; background: var(--bg-soft); border: 1px solid var(--line); padding: 12px 14px; border-radius: 14px; box-shadow: var(--shadow); opacity: 0; transform: translateY(6px); pointer-events: none; transition: .2s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+    /* Utility */
+    .row { display: flex; align-items: center; gap: 12px; }
+    .wrap { flex-wrap: wrap; }
+    .right { margin-left: auto; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand" aria-label="Home">
+        <span class="logo" aria-hidden="true">🎮</span>
+        <h1 id="site-title">Your Studio</h1>
+      </a>
+      <nav class="links">
+        <a href="#games">Games</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+        <button id="themeToggle" class="btn ghost" title="Toggle theme">🌙</button>
+        <a href="#donate" class="btn" style="text-decoration:none">Donate</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero container">
+      <h2>Discover & download my indie games — <span style="background: linear-gradient(90deg, rgba(var(--accent-2),1), rgba(var(--accent-1),1)); -webkit-background-clip: text; background-clip: text; color: transparent;">all free</span>.</h2>
+      <p>Welcome to the hub! Browse prototypes and full releases, filter by platform, and grab the latest builds. If you enjoy what's here, consider dropping feedback or a tip — it helps me ship more!</p>
+      <div class="cta">
+        <a href="#games" class="btn">Browse games</a>
+        <a href="#about" class="btn ghost">How to add your games</a>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="num" id="statGames">0</div><div class="lbl">Games</div></div>
+        <div class="stat"><div class="num" id="statDownloads">0</div><div class="lbl">Total downloads (local)</div></div>
+        <div class="stat"><div class="num" id="statUpdated">—</div><div class="lbl">Last updated</div></div>
+      </div>
+    </section>
+
+    <section id="games" class="container">
+      <h3 class="section-title">Games</h3>
+      <p class="muted">Search, filter, and sort. Click a card for details or hit Download to get the latest build.</p>
+
+      <div class="filters" style="margin:12px 0 18px;">
+        <input id="q" class="input" placeholder="Search titles & descriptions…" aria-label="Search games" />
+        <select id="platformSel" aria-label="Filter by platform">
+          <option value="all">All platforms</option>
+          <option value="Windows">Windows</option>
+          <option value="Mac">macOS</option>
+          <option value="Linux">Linux</option>
+          <option value="Web">Web</option>
+        </select>
+        <select id="sortSel" aria-label="Sort games">
+          <option value="new">Newest</option>
+          <option value="name">Name (A–Z)</option>
+          <option value="popular">Most downloaded</option>
+          <option value="size">File size</option>
+        </select>
+        <select id="tagSel" aria-label="Filter by tag">
+          <option value="all">All tags</option>
+        </select>
+      </div>
+      <div class="chips" id="quickTags"></div>
+
+      <div id="cards" class="cards" style="margin-top:10px"></div>
+    </section>
+
+    <section id="about" class="container">
+      <h3 class="section-title">About & Setup</h3>
+      <div class="grid" style="grid-template-columns: 1.2fr .8fr;">
+        <div>
+          <p>Hey! I'm <strong id="aboutName">Your Name</strong>. I make small, experimental games and release them here for free. Some are prototypes; others are polished minis. If you like them, share the page or say hello!</p>
+          <ul>
+            <li>🔧 <strong>To add a game</strong>, edit the <code>GAMES</code> array in this file. Replace the placeholder data and set a real <code>downloadUrl</code>.</li>
+            <li>🖥️ <strong>Platforms</strong> shown on each card are just labels — package your builds (e.g., Windows .zip/.exe, macOS .dmg, Linux AppImage, or Web).</li>
+            <li>📈 <strong>Downloads</strong> are stored locally on the player's device for demo. For global counts, connect to a backend later.</li>
+            <li>🎨 Change the palette by tweaking CSS variables in <code>:root</code>.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="stat" style="text-align:left">
+            <div class="num" style="font-size: 18px; margin-bottom:6px;">Pro tip: Ship fast</div>
+            <div class="lbl">Start with a small loop. Release early, iterate weekly, keep builds flowing. A changelog in your modal helps players track progress.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="container">
+      <h3 class="section-title">Contact</h3>
+      <p class="muted">Questions, bugs, or feedback? Email <a href="mailto:you@example.com">you@example.com</a>.</p>
+    </section>
+
+    <section id="donate" class="container">
+      <h3 class="section-title">Support the Dev</h3>
+      <p>If you'd like to support future releases, you can tip here:</p>
+      <div class="row wrap">
+        <a class="btn" href="#" aria-label="Buy me a coffee">Buy me a coffee</a>
+        <a class="btn ghost" href="#" aria-label="Patreon">Patreon</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container row wrap">
+      <span>© <span id="year"></span> <span id="footerBrand">Your Studio</span>. Free to download and play.</span>
+      <span class="right">Made with 💾 & curiosity.</span>
+    </div>
+  </footer>
+
+  <!-- Details Modal -->
+  <dialog id="details">
+    <div class="modal-head">
+      <h4 id="modalTitle" style="margin:0; font-size:20px"></h4>
+      <button class="close" onclick="closeDetails()">Close</button>
+    </div>
+    <div class="modal-body">
+      <div id="modalMeta" class="meta"></div>
+      <p id="modalDesc" style="margin:0"></p>
+      <div class="gallery" id="modalShots"></div>
+      <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 14px;">
+        <div>
+          <h5 style="margin:10px 0 6px">Features</h5>
+          <ul id="modalFeatures" style="margin:0 0 10px"></ul>
+        </div>
+        <div>
+          <h5 style="margin:10px 0 6px">Changelog</h5>
+          <ul id="modalChangelog" style="margin:0"></ul>
+        </div>
+      </div>
+      <div class="row wrap">
+        <a id="modalDownload" class="btn" href="#">Download</a>
+        <button id="modalCopy" class="btn ghost" onclick="copyLink()">Copy share link</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // =============================================================
+    // DATA – EDIT ME
+    // Add/remove games here. Replace downloadUrl with your real links.
+    // Screenshots are decorative gradient tiles, but you can set image URLs.
+    // =============================================================
+    const GAMES = [
+      {
+        id: 'bugtory-invasion',
+        title: 'Bugtory Invasion (Prototype)',
+        blurb: 'Build organic mega‑bases as a bug commander and overrun the human world.',
+        description: 'You crash‑land on a human planet. Harvest plants, grow bio‑factories, and ship goods atop giant centipedes. Expand, adapt, and conquer zones while defending against human interference.',
+        tags: ['Strategy', 'Base‑Building', 'Simulation'],
+        platforms: ['Windows', 'Mac', 'Linux'],
+        version: '0.3.1',
+        size: '312 MB',
+        updatedAt: '2025-08-10',
+        downloadUrl: '#',
+        screenshots: [null, null, null],
+        features: ['Procedural maps', 'Organic logistics', 'Defense waves'],
+        changelog: ['0.3.1 – Balance pass & new tiles', '0.3.0 – Logistics creatures v2', '0.2.5 – New starter biome']
+      },
+      {
+        id: 'neon-mini-golf-tycoon',
+        title: 'Neon Mini Golf Tycoon',
+        blurb: 'Design glowing courses, set crazy rules, and run the ultimate neon putt‑putt.',
+        description: 'A cozy management sim: build courses, attract visitors, and keep the lights buzzing. Inspired by late‑night arcades and glow‑in‑the‑dark nostalgia.',
+        tags: ['Tycoon', 'Casual', 'Builder'],
+        platforms: ['Windows', 'Web'],
+        version: '1.1.0',
+        size: '148 MB',
+        updatedAt: '2025-07-21',
+        downloadUrl: '#',
+        screenshots: [null, null, null],
+        features: ['Course editor', 'Visitors AI', 'Daily events'],
+        changelog: ['1.1.0 – Course sharing', '1.0.0 – Full release', '0.9.0 – Save files']
+      },
+      {
+        id: 'skyline-runners',
+        title: 'Skyline Runners',
+        blurb: 'Fast first‑person grappling parkour across neon city roofs.',
+        description: 'Race the clock with grapples and wall‑runs. Master routes, grab collectibles, and post speed‑runs.',
+        tags: ['Action', 'Parkour', 'Time Trial'],
+        platforms: ['Windows'],
+        version: '0.6.4',
+        size: '1.1 GB',
+        updatedAt: '2025-06-02',
+        downloadUrl: '#',
+        screenshots: [null, null, null],
+        features: ['Grapple system', 'Ghost runs', 'Leaderboards (local)'],
+        changelog: ['0.6.4 – New rooftop zone', '0.6.0 – Grapple v2', '0.5.0 – Timer & ghosts']
+      },
+      {
+        id: 'pixel-pets-arena',
+        title: 'Pixel Pets Arena',
+        blurb: 'Turn‑based tactics with adorable, moddable pixel creatures.',
+        description: 'Collect pets, craft builds, and battle in bite‑sized tactical arenas. Friendly mod hooks to add sprites and moves.',
+        tags: ['Tactics', 'Turn‑Based', 'Moddable'],
+        platforms: ['Windows', 'Linux'],
+        version: '0.9.2',
+        size: '502 MB',
+        updatedAt: '2025-04-18',
+        downloadUrl: '#',
+        screenshots: [null, null, null],
+        features: ['Local VS', 'Weekly seeds', 'Mod hooks'],
+        changelog: ['0.9.2 – Balance + sprites', '0.9.0 – Pet editor', '0.8.0 – New arenas']
+      },
+      {
+        id: 'star-haulers',
+        title: 'Star Haulers',
+        blurb: 'A chill space trucking sim — haul, haggle, and hustle.',
+        description: 'Fly routes, upgrade your hauler, and outsmart dynamic markets in a cozy loop of trade and travel.',
+        tags: ['Simulation', 'Exploration'],
+        platforms: ['Windows', 'Mac'],
+        version: '0.4.0',
+        size: '865 MB',
+        updatedAt: '2025-03-05',
+        downloadUrl: '#',
+        screenshots: [null, null, null],
+        features: ['Market events', 'Ship upgrades', 'Photo mode'],
+        changelog: ['0.4.0 – Market events', '0.3.2 – New sectors', '0.3.0 – Cargo system']
+      },
+      {
+        id: 'shadows-of-cinder',
+        title: 'Shadows of Cinder',
+        blurb: 'Top‑down action roguelite with moody spellcraft.',
+        description: 'Chain spells, dodge through swarms, and chase wild synergies in procedurally‑generated arenas.',
+        tags: ['Roguelite', 'Action'],
+        platforms: ['Windows', 'Web'],
+        version: '0.2.7',
+        size: '332 MB',
+        updatedAt: '2025-01-29',
+        downloadUrl: '#',
+        screenshots: [null, null, null],
+        features: ['50+ augments', 'Controller support', 'Seeded runs'],
+        changelog: ['0.2.7 – New augments', '0.2.0 – Controller', '0.1.0 – First public build']
+      }
+    ];
+
+    // =============================================================
+    // UTILITIES
+    // =============================================================
+    const $ = (sel, ctx=document) => ctx.querySelector(sel);
+    const $$ = (sel, ctx=document) => Array.from(ctx.querySelectorAll(sel));
+
+    const fmtDate = (iso) => {
+      const d = new Date(iso);
+      return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: '2-digit' });
+    };
+
+    const parseSizeMB = (s) => {
+      // expects like "312 MB" or "1.1 GB"
+      const [num, unit] = s.split(/\s+/);
+      const n = parseFloat(num);
+      return unit?.toLowerCase() === 'gb' ? n * 1024 : n;
+    };
+
+    const getDL = (id) => parseInt(localStorage.getItem('dl:' + id) || '0', 10);
+    const incDL = (id) => { const n = getDL(id) + 1; localStorage.setItem('dl:' + id, String(n)); return n; };
+
+    const unique = (arr) => [...new Set(arr)];
+
+    const ALL_TAGS = unique(GAMES.flatMap(g => g.tags)).sort();
+
+    const platformsToIcons = (plats) => plats.map(p => {
+      const icon = {
+        Windows: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 5l9-1.6v8.2H2V5zm0 14.1l9 1.5v-8.3H2v6.8zM13 3.2L22 2v9.6h-9V3.2zM13 13h9v9l-9-1.3V13z"/></svg>',
+        Mac: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.7 17.6c-.8 1.9-2.6 4.3-4.6 4.3-1 .1-1.8-.3-2.6-.3s-1.7.3-2.7.3c-1.9 0-3.6-2.1-4.6-4.3-1.3-2.6-1.9-6.7.8-8.6 1.3-1 3.1-1 4.5-.2.8.5 1.7.5 2.5 0 1.4-.8 3.2-.9 4.5.2 2.8 1.9 2.1 6 1 8.6zM14.9 2.6c.7-.9 1.9-1.5 3.1-1.6.2 1.2-.3 2.4-1 3.2-.7.9-1.9 1.6-3 1.5-.3-1.2.2-2.3.9-3.1z"/></svg>',
+        Linux: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c-1.7 0-3 1.5-3 3.3v3.1c-1 .7-1.7 2-1.7 3.6 0 2.3 1.4 4.1 3.2 4.1h4.9c1.8 0 3.2-1.8 3.2-4.1 0-1.6-.7-2.9-1.7-3.6V5.3C17 3.5 15.7 2 14 2h-2zM8 18.5l-2.2 2.8c-.3.4 0 .9.4.7L9.5 20c.6-.3 1.3-.5 2-.5h.9c.7 0 1.4.2 2 .5l3.2 2c.4.2.7-.3.4-.7L16 18.5"/></svg>',
+        Web: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm7.9 9h-3.4a14 14 0 00-1.2-5 8.03 8.03 0 014.6 5zm-6.2 0H10.3a12.4 12.4 0 011-4.7c.2-.6.5-1.2.7-1.7.2.5.5 1.1.7 1.7.5 1.5.9 3.1 1 4.7zM8.6 6a14 14 0 00-1.2 5H4a8.03 8.03 0 014.6-5zM4 13h3.4c.2 1.8.8 3.5 1.6 5A8.02 8.02 0 014 13zm6.3 0h3.4a12.4 12.4 0 01-1 4.7c-.2.6-.5 1.2-.7 1.7-.2-.5-.5-1.1-.7-1.7-.5-1.6-.9-3.2-1-4.7zM14 18.9c.7-1.4 1.3-3.2 1.5-5H20a8.02 8.02 0 01-6 5zM10 18.9A8.02 8.02 0 014 14h4.5c.2 1.8.8 3.6 1.5 4.9z"/></svg>'
+      }[p] || '';
+      return `<span class="plat" title="${p}">${icon}</span>`;
+    }).join('');
+
+    function toast(msg) {
+      const t = $('#toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2300);
+    }
+
+    // =============================================================
+    // RENDER
+    // =============================================================
+    const state = {
+      q: '',
+      platform: 'all',
+      tag: 'all',
+      sort: 'new'
+    };
+
+    function computeStats() {
+      $('#statGames').textContent = String(GAMES.length);
+      const total = GAMES.reduce((a,g) => a + getDL(g.id), 0);
+      $('#statDownloads').textContent = String(total);
+      const last = GAMES.map(g => g.updatedAt).sort().slice(-1)[0];
+      $('#statUpdated').textContent = last ? fmtDate(last) : '—';
+    }
+
+    function cardTemplate(g) {
+      const tags = g.tags.map(t => `<span class="badge">${t}</span>`).join('');
+      const dl = getDL(g.id);
+      return `
+        <article class="card" data-id="${g.id}">
+          <div class="cover" style="background: radial-gradient(600px 200px at -10% -40%, rgba(var(--accent-3), .25), transparent 40%), radial-gradient(600px 200px at 120% -20%, rgba(var(--accent-1), .25), transparent 40%), linear-gradient(135deg, rgba(var(--accent-2), .35), rgba(255,255,255,.02));">
+            <div class="art"><h3>${g.title}</h3></div>
+            <div class="badgebar">${tags}</div>
+          </div>
+          <div class="body">
+            <p style="margin:0">${g.blurb}</p>
+            <div class="meta">
+              <span>v${g.version}</span>
+              <span>•</span>
+              <span>${g.size}</span>
+              <span>•</span>
+              <span>Updated ${fmtDate(g.updatedAt)}</span>
+              <span class="right platforms" title="Platforms">${platformsToIcons(g.platforms)}</span>
+            </div>
+            <div class="actions">
+              <a class="btn" href="${g.downloadUrl}" data-dlid="${g.id}">Download</a>
+              <button class="btn ghost" data-details="${g.id}">Details</button>
+              <span class="muted">${dl} downloads</span>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderTagControls() {
+      const tagSel = $('#tagSel');
+      tagSel.innerHTML = '<option value="all">All tags</option>' + ALL_TAGS.map(t => `<option value="${t}">${t}</option>`).join('');
+      const quick = $('#quickTags');
+      quick.innerHTML = ['All', ...ALL_TAGS.slice(0, 8)].map(t => `<span class="chip${t.toLowerCase()===(state.tag||'').toLowerCase()|| (t==='All'&&state.tag==='all') ? ' active':''}" data-chip="${t==='All'?'all':t}">${t}</span>`).join('');
+    }
+
+    function renderCards() {
+      const list = GAMES.filter(g => {
+        const mQ = (g.title + ' ' + g.blurb + ' ' + g.description).toLowerCase().includes(state.q);
+        const mP = state.platform === 'all' || g.platforms.includes(state.platform);
+        const mT = state.tag === 'all' || g.tags.includes(state.tag);
+        return mQ && mP && mT;
+      }).sort((a,b)=>{
+        if (state.sort === 'name') return a.title.localeCompare(b.title);
+        if (state.sort === 'popular') return getDL(b.id) - getDL(a.id);
+        if (state.sort === 'size') return parseSizeMB(b.size) - parseSizeMB(a.size);
+        return new Date(b.updatedAt) - new Date(a.updatedAt); // newest
+      });
+      const cards = $('#cards');
+      cards.innerHTML = list.map(cardTemplate).join('');
+      // bind events
+      $$('a[data-dlid]', cards).forEach(a => a.addEventListener('click', e => {
+        const id = a.getAttribute('data-dlid');
+        // If link is a placeholder, prevent navigation but still increment to show behavior.
+        if (a.getAttribute('href') === '#') { e.preventDefault(); toast('This is a placeholder link. Replace downloadUrl with a real file.'); }
+        const n = incDL(id);
+        // update visible counts
+        computeStats();
+        const badge = a.parentElement.querySelector('.muted');
+        if (badge) badge.textContent = n + ' downloads';
+      }));
+      $$('button[data-details]', cards).forEach(btn => btn.addEventListener('click', () => openDetails(btn.getAttribute('data-details'))));
+    }
+
+    // =============================================================
+    // MODAL
+    // =============================================================
+    let currentGameId = null;
+    function openDetails(id) {
+      const g = GAMES.find(x => x.id === id);
+      if (!g) return;
+      currentGameId = id;
+      $('#modalTitle').textContent = g.title;
+      $('#modalDesc').textContent = g.description;
+      $('#modalMeta').innerHTML = `
+        <span>v${g.version}</span><span>•</span>
+        <span>${g.size}</span><span>•</span>
+        <span>Updated ${fmtDate(g.updatedAt)}</span>
+        <span class="right platforms">${platformsToIcons(g.platforms)}</span>`;
+      const shots = $('#modalShots');
+      shots.innerHTML = g.screenshots.map((src,i) => src ? `<img class="shot" src="${src}" alt="Screenshot ${i+1} of ${g.title}">` : `<div class="shot" aria-hidden="true"></div>`).join('');
+      const feats = $('#modalFeatures');
+      feats.innerHTML = (g.features || []).map(f => `<li>${f}</li>`).join('');
+      const log = $('#modalChangelog');
+      log.innerHTML = (g.changelog || []).map(c => `<li>${c}</li>`).join('');
+      const dl = $('#modalDownload');
+      dl.href = g.downloadUrl;
+      dl.onclick = (e) => {
+        if (g.downloadUrl === '#') { e.preventDefault(); toast('This is a placeholder link. Replace downloadUrl with a real file.'); }
+        const n = incDL(g.id); computeStats(); renderCards();
+      };
+      $('#details').showModal();
+    }
+    function closeDetails(){ $('#details').close(); }
+    function copyLink() {
+      if (!currentGameId) return;
+      const url = new URL(location.href);
+      url.hash = 'game-' + currentGameId;
+      navigator.clipboard.writeText(url.toString()).then(()=>toast('Share link copied!'));
+    }
+
+    // =============================================================
+    // THEME
+    // =============================================================
+    (function initTheme(){
+      const saved = localStorage.getItem('theme');
+      if (saved === 'light') document.documentElement.classList.add('light');
+      $('#themeToggle').textContent = document.documentElement.classList.contains('light') ? '🌞' : '🌙';
+      $('#themeToggle').addEventListener('click', () => {
+        document.documentElement.classList.toggle('light');
+        const mode = document.documentElement.classList.contains('light') ? 'light' : 'dark';
+        localStorage.setItem('theme', mode);
+        $('#themeToggle').textContent = mode === 'light' ? '🌞' : '🌙';
+      });
+    })();
+
+    // =============================================================
+    // INIT
+    // =============================================================
+    (function init(){
+      // Fill tag controls
+      renderTagControls();
+
+      // Quick tag chips
+      $('#quickTags').addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-chip]');
+        if (!chip) return;
+        state.tag = chip.getAttribute('data-chip');
+        renderTagControls();
+        renderCards();
+      });
+
+      // Selects & search
+      $('#platformSel').addEventListener('change', e => { state.platform = e.target.value; renderCards(); });
+      $('#sortSel').addEventListener('change', e => { state.sort = e.target.value; renderCards(); });
+      $('#tagSel').addEventListener('change', e => { state.tag = e.target.value; renderCards(); });
+      $('#q').addEventListener('input', e => { state.q = e.target.value.trim().toLowerCase(); renderCards(); });
+
+      // Branding
+      const studio = 'Your Studio';
+      $('#site-title').textContent = studio;
+      $('#footerBrand').textContent = studio;
+      $('#aboutName').textContent = 'Your Name';
+      $('#year').textContent = new Date().getFullYear();
+
+      // Initial render
+      computeStats();
+      renderCards();
+
+      // Optional: open modal if hash points to a game
+      if (location.hash.startsWith('#game-')) {
+        const id = location.hash.replace('#game-', '');
+        openDetails(id);
+      }
+    })();
+  </script>
+</body>
+</html>
